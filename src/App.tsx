@@ -11,7 +11,7 @@ import {
   markStatus,
   removeStudent,
 } from "./lib/attendance";
-import { loadStore, saveStore } from "./lib/storage";
+import { loadStore, parseStore, saveStore, serializeStore } from "./lib/storage";
 
 export default function App() {
   const [store, setStore] = useState<AttendanceStore>(loadStore);
@@ -46,6 +46,31 @@ export default function App() {
     a.download = `${activeClass.name.replace(/\s+/g, "_")}_${month}.csv`;
     a.click();
     URL.revokeObjectURL(url);
+  }
+
+  function handleExportBackup() {
+    const blob = new Blob([serializeStore(store)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "attendance-backup.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function handleImportBackup(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    file.text().then((text) => {
+      try {
+        const next = parseStore(text);
+        updateStore(next);
+        if (next.classes[0]) setClassId(next.classes[0].id);
+      } catch (err) {
+        alert(err instanceof Error ? err.message : "Invalid backup file.");
+      }
+    });
+    e.target.value = "";
   }
 
   function handleAddClass(e: FormEvent) {
@@ -181,6 +206,18 @@ export default function App() {
 
       {tab === "classes" && (
         <>
+          <div className="card controls">
+            <div>
+              <label>Backup</label>
+              <div>
+                <button className="btn" onClick={handleExportBackup}>Export JSON</button>
+                <label className="btn" style={{ cursor: "pointer", marginLeft: "0.5rem" }}>
+                  Import JSON
+                  <input type="file" accept="application/json,.json" style={{ display: "none" }} onChange={handleImportBackup} />
+                </label>
+              </div>
+            </div>
+          </div>
           <form className="card controls" onSubmit={handleAddClass}>
             <div>
               <label>New Class Name</label>
