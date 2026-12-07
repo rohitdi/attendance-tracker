@@ -19,6 +19,7 @@ export default function App() {
   const [classId, setClassId] = useState(() => store.classes[0]?.id || "");
   const [date, setDate] = useState(() => "2026-12-06");
   const [month, setMonth] = useState(() => "2026-12");
+  const [threshold, setThreshold] = useState(75);
 
   const [newClassName, setNewClassName] = useState("");
   const [newRoll, setNewRoll] = useState("");
@@ -32,8 +33,8 @@ export default function App() {
   const activeClass = store.classes.find((c) => c.id === classId) || store.classes[0];
   const dayRecords = (activeClass && store.records[activeClass.id]?.[date]) || {};
   const report = useMemo(
-    () => (activeClass ? computeMonthlyReport(activeClass, store.records, month) : null),
-    [activeClass, store.records, month],
+    () => (activeClass ? computeMonthlyReport(activeClass, store.records, month, threshold) : null),
+    [activeClass, store.records, month, threshold],
   );
 
   function downloadCsv() {
@@ -107,6 +108,10 @@ export default function App() {
               <label>Month</label>
               <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
             </div>
+            <div>
+              <label>Low attendance below (%)</label>
+              <input type="number" min={1} max={100} value={threshold} onChange={(e) => setThreshold(Number(e.target.value) || 0)} />
+            </div>
             <button className="btn primary" onClick={downloadCsv} disabled={!report}>
               <Download size={16} /> Export CSV
             </button>
@@ -170,7 +175,7 @@ export default function App() {
                   <td>{r.absent}</td>
                   <td className={r.lowAttendance ? "low" : ""}>
                     {r.totalMarked > 0 ? `${r.percentage.toFixed(1)}%` : "-"}
-                    {r.lowAttendance && " (<75%)"}
+                    {r.lowAttendance && (" (<" + threshold + "%)")}
                   </td>
                 </tr>
               ))}
