@@ -1,0 +1,220 @@
+import { FormEvent, useMemo, useState } from "react";
+import { CheckCheck, Download, Plus, Trash2 } from "lucide-react";
+import {
+  addClass,
+  addStudent,
+  AttendanceStatus,
+  AttendanceStore,
+  computeMonthlyReport,
+  exportMonthlyReportCsv,
+  markAllPresent,
+  markStatus,
+  removeStudent,
+} from "./lib/attendance";
+import { loadStore, saveStore } from "./lib/storage";
+
+export default function App() {
+  const [store, setStore] = useState<AttendanceStore>(loadStore);
+  const [tab, setTab] = useState<"daily" | "report" | "classes">("daily");
+  const [classId, setClassId] = useState(() => store.classes[0]?.id || "");
+  const [date, setDate] = useState(() => "2026-12-06");
+  const [month, setMonth] = useState(() => "2026-12");
+
+  const [newClassName, setNewClassName] = useState("");
+  const [newRoll, setNewRoll] = useState("");
+  const [newStuName, setNewStuName] = useState("");
+
+  function updateStore(next: AttendanceStore) {
+    setStore(next);
+    saveStore(next);
+  }
+
+  const activeClass = store.classes.find((c) => c.id === classId) || store.classes[0];
+  const dayRecords = (activeClass && store.records[activeClass.id]?.[date]) || {};
+  const report = useMemo(
+    () => (activeClass ? computeMonthlyReport(activeClass, store.records, month) : null),
+    [activeClass, store.records, month],
+  );
+
+  function downloadCsv() {
+    if (!activeClass || !report) return;
+    const csv = exportMonthlyReportCsv(activeClass, report);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${activeClass.name.replace(/\s+/g, "_")}_${month}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function handleAddClass(e: FormEvent) {
+    e.preventDefault();
+    if (!newClassName.trim()) return;
+    const id = `cls-${Date.now()}`;
+    updateStore(addClass(store, newClassName, id));
+    setClassId(id);
+    setNewClassName("");
+  }
+
+  function handleAddStudent(e: FormEvent) {
+    e.preventDefault();
+    if (!activeClass || !newRoll.trim() || !newStuName.trim()) return;
+    updateStore(addStudent(store, activeClass.id, newRoll, newStuName));
+    setNewRoll("");
+    setNewStuName("");
+  }
+
+  return (
+    <div className="wrap">
+      <header>
+        <div>
+          <h1 style={{ margin: 0 }}>Attendance Tracker</h1>
+          <small style={{ color: "#64748b" }}>Mobile-first class register · Saved locally</small>
+        </div>
+        <div className="tabs">
+          <button className={`btn ${tab === "daily" ? "primary" : ""}`} onClick={() => setTab("daily")}>Daily</button>
+          <button className={`btn ${tab === "report" ? "primary" : ""}`} onClick={() => setTab("report")}>Monthly Report</button>
+          <button className={`btn ${tab === "classes" ? "primary" : ""}`} onClick={() => setTab("classes")}>Classes</button>
+        </div>
+      </header>
+
+      <div className="card controls">
+        <div>
+          <label>Class</label>
+          <select value={activeClass?.id || ""} onChange={(e) => setClassId(e.target.value)}>
+            {store.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </div>
+        {tab === "daily" && (
+          <>
+            <div>
+              <label>Date</label>
+              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            </div>
+            <button
+              className="btn primary"
+              disabled={!activeClass || activeClass.students.length === 0}
+              onClick={() => activeClass && updateStore(markAllPresent(store, activeClass.id, date))}
+            >
+              <CheckCheck size={16} /> Mark All Present
+            </button>
+          </>
+        )}
+        {tab === "report" && (
+          <>
+            <div>
+              <label>Month</label>
+              <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
+            </div>
+            <button className="btn primary" onClick={downloadCsv} disabled={!report}>
+              <Download size={16} /> Export CSV
+            </button>
+          </>
+        )}
+      </div>
+
+      {tab === "daily" && activeClass && (
+        <div className="card">
+          {activeClass.students.length === 0 ? (
+            <p style={{ color: "#64748b" }}>No students in this class yet. Add them in the Classes tab.</p>
+          ) : (
+            activeClass.students.map((s) => {
+              const st = dayRecords[s.id];
+              return (
+                <div className="stu-row" key={s.id}>
+                  <div>
+                    <strong>{s.rollNo}. {s.name}</strong>
+                  </div>
+                  <div className="pill-group">
+                    {(
+                      [
+                        ["present", "P"],
+                        ["absent", "A"],
+                        ["late", "L"],
+                      ] as [AttendanceStatus, string][]
+                    ).map(([code, label]) => (
+                      <button
+                        key={code}
+                        className={`pill ${st === code ? code : ""}`}
+                        onClick={() => updateStore(markStatus(store, activeClass.id, date, s.id, code))}
+                        aria-label={`Mark ${s.name} ${code}`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
+
+      {tab === "report" && report && (
+        <div className="card">
+          <div style={{ marginBottom: "0.75rem" }}>
+            Class Average: <strong>{report.classAverage.toFixed(1)}%</strong>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Roll</th><th>Student</th><th>P</th><th>L</th><th>A</th><th>%</th></tr>
+            </thead>
+            <tbody>
+              {report.rows.map((r) => (
+                <tr key={r.student.id}>
+                  <td>{r.student.rollNo}</td>
+                  <td>{r.student.name}</td>
+                  <td>{r.present}</td>
+                  <td>{r.late}</td>
+                  <td>{r.absent}</td>
+                  <td className={r.lowAttendance ? "low" : ""}>
+                    {r.totalMarked > 0 ? `${r.percentage.toFixed(1)}%` : "-"}
+                    {r.lowAttendance && " (<75%)"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {tab === "classes" && (
+        <>
+          <form className="card controls" onSubmit={handleAddClass}>
+            <div>
+              <label>New Class Name</label>
+              <input value={newClassName} onChange={(e) => setNewClassName(e.target.value)} placeholder="e.g. PHY-101" />
+            </div>
+            <button className="btn primary"><Plus size={15} /> Add Class</button>
+          </form>
+
+          {activeClass && (
+            <div className="card">
+              <h3 style={{ marginTop: 0 }}>Students in {activeClass.name}</h3>
+              <form className="controls" onSubmit={handleAddStudent} style={{ marginBottom: "1rem" }}>
+                <div>
+                  <label>Roll No</label>
+                  <input value={newRoll} onChange={(e) => setNewRoll(e.target.value)} placeholder="05" />
+                </div>
+                <div>
+                  <label>Name</label>
+                  <input value={newStuName} onChange={(e) => setNewStuName(e.target.value)} placeholder="Student Name" />
+                </div>
+                <button className="btn primary"><Plus size={15} /> Add Student</button>
+              </form>
+              {activeClass.students.map((s) => (
+                <div className="stu-row" key={s.id}>
+                  <span>{s.rollNo}. {s.name}</span>
+                  <button className="btn" onClick={() => updateStore(removeStudent(store, activeClass.id, s.id))}>
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

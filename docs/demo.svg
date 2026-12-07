@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="300" viewBox="0 0 760 300" role="img" aria-label="attendance-tracker terminal preview">
+  <rect width="760" height="300" rx="12" fill="#0f172a"/>
+  <rect width="760" height="40" rx="12" fill="#1e293b"/>
+  <rect y="28" width="760" height="12" fill="#1e293b"/>
+  <circle cx="24" cy="20" r="6" fill="#ef4444"/>
+  <circle cx="44" cy="20" r="6" fill="#f59e0b"/>
+  <circle cx="64" cy="20" r="6" fill="#22c55e"/>
+  <text x="88" y="25" fill="#e2e8f0" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="600">attendance-tracker</text>
+  <text x="736" y="25" text-anchor="end" fill="#94a3b8" font-family="system-ui, -apple-system, sans-serif" font-size="12">React, Vite</text>
+  <text x="24" y="84" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5">Attendance Tracker  [Class: CS-101 Intro to Python | 2026-12]</text>
+  <text x="24" y="110" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5">----------------------------------------------------------------</text>
+  <text x="24" y="136" fill="#4ade80" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5">01. Asha Kulkarni   [P]  100.0%</text>
+  <text x="24" y="162" fill="#facc15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5">02. Rohan Patil     [P]   66.7%  (&lt;75% alert)</text>
+  <text x="24" y="188" fill="#f87171" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5">03. Meera Joshi     [A]    0.0%  (&lt;75% alert)</text>
+  <text x="24" y="214" fill="#4ade80" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5">04. Vikram Desai    [L]  100.0%</text>
+  <text x="24" y="266" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5">[Mark All Present]   [Export Monthly CSV]</text>
+</svg>
