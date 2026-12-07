@@ -56,6 +56,19 @@ describe("attendance-tracker", () => {
     expect(report.classAverage).toBe(62.5);
   });
 
+  it("honours a custom low-attendance threshold", () => {
+    let store = addClass(emptyStore, "Bio", "b1");
+    store = addStudent(store, "b1", "01", "Asha", "s1");
+    store = markStatus(store, "b1", "2026-12-01", "s1", "present");
+    store = markStatus(store, "b1", "2026-12-02", "s1", "absent");
+    store = markStatus(store, "b1", "2026-12-03", "s1", "absent");
+    store = markStatus(store, "b1", "2026-12-04", "s1", "absent");
+    const low = computeMonthlyReport(store.classes[0], store.records, "2026-12", 30);
+    expect(low.rows[0].lowAttendance).toBe(true);
+    const high = computeMonthlyReport(store.classes[0], store.records, "2026-12", 20);
+    expect(high.rows[0].lowAttendance).toBe(false);
+  });
+
   it("exports monthly report to properly escaped CSV", () => {
     let store = addClass(emptyStore, 'Class "A", Morning', "c1");
     store = addStudent(store, "c1", "01", "Asha, K", "s1");
