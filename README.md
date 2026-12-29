@@ -34,6 +34,20 @@ Or preview the production build:
 npm run preview
 ```
 
+### Import a class roster
+
+In **Classes**, select a class and choose **Import CSV**. Use one student per line
+with a `rollNo,name` header. Quote names that contain a comma.
+
+```csv
+rollNo,name
+05,"Reed, Sam"
+06,Jo Lee
+```
+
+The import appends students without changing attendance. A missing field or a
+duplicate roll number in the file or selected class cancels the entire import.
+
 ## Running tests
 
 ```bash
@@ -46,9 +60,8 @@ Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and 
 
 ### Good first issues
 
-1. Add a CSV student roster import button (`rollNo,name`) inside the Classes tab.
-2. Make the low-attendance threshold (currently `75%`) configurable in the Monthly Report view.
-3. Add JSON export/import backup for the entire `AttendanceStore`.
+1. Make the low-attendance threshold (currently `75%`) configurable in the Monthly Report view.
+2. Add JSON export/import backup for the entire `AttendanceStore`.
 
 ## Roadmap
 
