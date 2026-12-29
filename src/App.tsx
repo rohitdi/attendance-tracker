@@ -1,4 +1,4 @@
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useMemo, useRef, useState } from "react";
 import { CheckCheck, Download, Plus, Trash2 } from "lucide-react";
 import {
   addClass,
@@ -11,10 +11,53 @@ import {
   markStatus,
   removeStudent,
 } from "./lib/attendance";
+import { importRosterCsv } from "./lib/roster";
 import { loadStore, parseStore, saveStore, serializeStore } from "./lib/storage";
+
+function RosterImport({ onImport }: { onImport: (text: string) => number }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [message, setMessage] = useState("");
+  const [reading, setReading] = useState(false);
+
+  async function readFile(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    event.target.value = "";
+    setMessage("");
+    setReading(true);
+    try {
+      const text = await file.text();
+      if (!input.current) return; // The user left the class while the file was loading.
+      const count = onImport(text);
+      setMessage(`Imported ${count} student${count === 1 ? "" : "s"}.`);
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Could not read the roster.");
+    } finally {
+      setReading(false);
+    }
+  }
+
+  return (
+    <div style={{ marginBottom: "1rem" }}>
+      <button
+        type="button"
+        className="btn"
+        aria-describedby="roster-format"
+        disabled={reading}
+        onClick={() => input.current?.click()}
+      >
+        Import CSV
+      </button>{" "}
+      <small id="roster-format">First row: <code>rollNo,name</code></small>
+      <input ref={input} type="file" hidden accept=".csv,text/csv" onChange={readFile} />
+      <div role="status" style={{ marginTop: "0.5rem" }}>{message}</div>
+    </div>
+  );
+}
 
 export default function App() {
   const [store, setStore] = useState<AttendanceStore>(loadStore);
+  const currentStore = useRef(store);
   const [tab, setTab] = useState<"daily" | "report" | "classes">("daily");
   const [classId, setClassId] = useState(() => store.classes[0]?.id || "");
   const [date, setDate] = useState(() => "2026-12-06");
@@ -26,8 +69,9 @@ export default function App() {
   const [newStuName, setNewStuName] = useState("");
 
   function updateStore(next: AttendanceStore) {
-    setStore(next);
     saveStore(next);
+    currentStore.current = next;
+    setStore(next);
   }
 
   const activeClass = store.classes.find((c) => c.id === classId) || store.classes[0];
@@ -81,6 +125,15 @@ export default function App() {
     updateStore(addClass(store, newClassName, id));
     setClassId(id);
     setNewClassName("");
+  }
+
+  function handleImportRoster(text: string) {
+    if (!activeClass || currentStore.current !== store) {
+      throw new Error("The register changed while loading. Select the file again.");
+    }
+    const next = importRosterCsv(store, activeClass.id, text);
+    updateStore(next);
+    return next.classes.find((c) => c.id === activeClass.id)!.students.length - activeClass.students.length;
   }
 
   function handleAddStudent(e: FormEvent) {
@@ -245,6 +298,7 @@ export default function App() {
                 </div>
                 <button className="btn primary"><Plus size={15} /> Add Student</button>
               </form>
+              <RosterImport key={activeClass.id} onImport={handleImportRoster} />
               {activeClass.students.map((s) => (
                 <div className="stu-row" key={s.id}>
                   <span>{s.rollNo}. {s.name}</span>
